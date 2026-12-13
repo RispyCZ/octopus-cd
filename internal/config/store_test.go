@@ -16,7 +16,7 @@ func newStore(t *testing.T, check func(*Config) error) (store *Store, write func
 			t.Fatal(err)
 		}
 	}
-	write(`services: [{name: web, image: reg.azurecr.io/app, environment: [A=old]}]`)
+	write(`services: [{name: web, repository: reg.azurecr.io/app, environment: [A=old]}]`)
 	cfg, err := Load(path)
 	if err != nil {
 		t.Fatal(err)
@@ -24,7 +24,7 @@ func newStore(t *testing.T, check func(*Config) error) (store *Store, write func
 	return NewStore(path, cfg, check), write
 }
 
-const changedConfig = `services: [{name: web, image: reg.azurecr.io/app, environment: [A=new]}]`
+const changedConfig = `services: [{name: web, repository: reg.azurecr.io/app, environment: [A=new]}]`
 
 func TestStoreReload(t *testing.T) {
 	store, write := newStore(t, func(*Config) error { return nil })

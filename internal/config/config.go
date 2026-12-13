@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/netip"
 	"os"
+	"path"
 	"regexp"
 	"strings"
 
@@ -20,10 +21,16 @@ type Config struct {
 }
 
 type Service struct {
-	Name        string   `yaml:"name"`
-	Image       string   `yaml:"image"`
+	Name       string `yaml:"name"`
+	Repository string `yaml:"repository"` // registry host and image path, no tag
+	// ImageTags lists the pushed tags that deploy the service, as exact tags or
+	// patterns where * stands for any run of characters. Empty means every tag.
+	ImageTags   []string `yaml:"image_tags"`
 	Ports       []string `yaml:"ports"`
 	Environment []string `yaml:"environment"`
+
+	// Image is the old format, read only to explain how to replace it.
+	Image string `yaml:"image"`
 }
 
 // Same rule Docker applies to container names.
@@ -64,8 +71,16 @@ func (s Service) validate() error {
 	if !validName.MatchString(s.Name) {
 		return errors.New("name is missing or is not a valid container name")
 	}
-	if _, _, _, err := s.ImageParts(); err != nil {
+	if s.Image != "" {
+		return errors.New("image is no longer supported: split it into repository (registry host and image path) and image_tags")
+	}
+	if _, _, err := s.RepositoryParts(); err != nil {
 		return err
+	}
+	for _, t := range s.ImageTags {
+		if _, err := path.Match(t, ""); err != nil || t == "" || strings.Contains(t, "/") {
+			return fmt.Errorf("image_tags entry %q is not a valid tag or pattern", t)
+		}
 	}
 	if _, _, err := s.PortBindings(); err != nil {
 		return err
@@ -78,23 +93,40 @@ func (s Service) validate() error {
 	return nil
 }
 
-// ImageParts splits the configured image; tag is empty if none was given.
-func (s Service) ImageParts() (host, repo, tag string, err error) {
-	ref, err := reference.ParseNormalizedNamed(s.Image)
+// RepositoryParts splits the configured repository into registry host and
+// image path.
+func (s Service) RepositoryParts() (host, repo string, err error) {
+	if s.Repository == "" {
+		return "", "", errors.New("repository is missing")
+	}
+	ref, err := reference.ParseNormalizedNamed(s.Repository)
 	if err != nil {
-		return "", "", "", fmt.Errorf("image %q: %w", s.Image, err)
+		return "", "", fmt.Errorf("repository %q: %w", s.Repository, err)
 	}
 	if _, ok := ref.(reference.Digested); ok {
-		return "", "", "", fmt.Errorf("image %q must not contain a digest", s.Image)
+		return "", "", fmt.Errorf("repository %q must not contain a digest", s.Repository)
+	}
+	if _, ok := ref.(reference.Tagged); ok {
+		return "", "", fmt.Errorf("repository %q must not contain a tag; list tags under image_tags", s.Repository)
 	}
 	host, repo = reference.Domain(ref), reference.Path(ref)
 	if host == "docker.io" {
-		return "", "", "", fmt.Errorf("image %q must include the registry host, e.g. myregistry.azurecr.io/app", s.Image)
+		return "", "", fmt.Errorf("repository %q must include the registry host, e.g. myregistry.azurecr.io/app", s.Repository)
 	}
-	if t, ok := ref.(reference.Tagged); ok {
-		tag = t.Tag()
+	return host, repo, nil
+}
+
+// MatchesTag reports whether a push of tag deploys the service.
+func (s Service) MatchesTag(tag string) bool {
+	if len(s.ImageTags) == 0 {
+		return true
 	}
-	return host, repo, tag, nil
+	for _, pattern := range s.ImageTags {
+		if ok, _ := path.Match(pattern, tag); ok { // patterns checked by Load
+			return true
+		}
+	}
+	return false
 }
 
 // PortBindings converts the configured ports to the form Docker expects.
@@ -141,8 +173,8 @@ func (c *Config) Match(host, repo, tag string) []Service {
 	}
 	var matched []Service
 	for _, s := range c.Services {
-		h, r, t, err := s.ImageParts()
-		if err == nil && strings.EqualFold(h, host) && r == repo && (t == "" || t == tag) {
+		h, r, err := s.RepositoryParts()
+		if err == nil && strings.EqualFold(h, host) && r == repo && s.MatchesTag(tag) {
 			matched = append(matched, s)
 		}
 	}

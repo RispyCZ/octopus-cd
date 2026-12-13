@@ -10,19 +10,24 @@ Services are listed in `config/config.yaml`:
 ```yaml
 services:
   - name: service1                               # container name
-    image: myregistry.azurecr.io/service1:latest # which pushes deploy it
+    repository: myregistry.azurecr.io/service1   # registry host and image path
+    image_tags:                                  # which pushed tags deploy it
+      - latest
+      - v1.*.*
     ports:
       - "8080:8080"
     environment:
       - ENV_VAR1=value1
 ```
 
-A push must match the registry, repository and tag exactly. Leave the tag out to
-deploy every pushed tag. To apply an edited config, see
+A push must match the registry and image path exactly, and one of the entries
+in `image_tags`. In an entry, `*` stands for any run of characters, so `v1.*.*`
+matches `v1.2.3` but not `v1.2` or `v2.0.0`; `?` stands for one character.
+Leave `image_tags` out to deploy every pushed tag. To apply an edited config, see
 [Change settings without a push](#change-settings-without-a-push).
 
 | Variable | Default | |
-|---|---|---|
+| --- | --- | --- |
 | `WEBHOOK_SECRET` | required | Secret that webhook calls must send |
 | `REGISTRY_USERNAME`, `REGISTRY_PASSWORD` | none | Registry login; all services must then use the same registry |
 | `CONFIG_PATH` | `config.yaml` (`/config.yaml` in the image, `/config/config.yaml` with Compose) | |
@@ -62,14 +67,14 @@ Nothing happens if it is running and its settings have not changed. Other edited
 their next push or redeploy call.
 
 | Reply | |
-|---|---|
+| --- | --- |
 | `202` | Queued; the result is in the log |
 | `403` | Your IP is not in `REDEPLOY_ALLOWED_IPS`; the log shows which IP was seen |
 | `404` | No such service in the config, or `REDEPLOY_ALLOWED_IPS` is not set |
 | `500` | The config is invalid (the reply says why); the old one stays in use |
 
-- A service that was never deployed, or whose `image` now names another
-  repository, has to wait for a push.
+- A service that was never deployed, or whose `repository` has changed, has to
+  wait for a push.
 - Without Compose, mount the directory that holds `config.yaml` and set
   `CONFIG_PATH`. With a single-file mount, edits may not reach the container.
 - Changing the registry while a registry login is set needs a restart of
@@ -82,7 +87,13 @@ Docker network. Also publish the port as `127.0.0.1:8000:8000` in
 `docker-compose.yml`, otherwise callers can go around the proxy and fake an
 allowed IP.
 
-**Upgrading:** `config.yaml` has moved to `config/config.yaml`. In a Git checkout
+**Upgrading:** `image` has been replaced by `repository` and `image_tags`, and a
+config that still uses it does not load. Change
+`image: myregistry.azurecr.io/service1:latest` to
+`repository: myregistry.azurecr.io/service1` with `image_tags: [latest]`, or
+leave `image_tags` out if the image had no tag.
+
+`config.yaml` has moved to `config/config.yaml`. In a Git checkout
 with your own edits in it:
 
 ```sh
@@ -112,13 +123,13 @@ docker compose up -d --build
 ## Development
 
 | Command | |
-|---|---|
+| --- | --- |
 | `make run` | Run locally with the values from `.env` |
 | `make test` | Run the tests with the race detector |
 | `make build` | Build `bin/deploy-service` |
 | `make docker-up`, `make docker-down` | Start or stop it with Docker Compose |
 
-```
+```shell
 cmd/api/            entry point: environment variables, startup, shutdown
 internal/config/    config.yaml parsing and reloading, matching pushes to services
 internal/server/    HTTP server and the webhook and redeploy routes
