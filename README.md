@@ -22,7 +22,7 @@ deploy every pushed tag. To apply an edited config, see
 [Change settings without a push](#change-settings-without-a-push).
 
 | Variable | Default | |
-|---|---|---|
+| --- | --- | --- |
 | `WEBHOOK_SECRET` | required | Secret that webhook calls must send |
 | `REGISTRY_USERNAME`, `REGISTRY_PASSWORD` | none | Registry login; all services must then use the same registry |
 | `CONFIG_PATH` | `config.yaml` (`/config.yaml` in the image, `/config/config.yaml` with Compose) | |
@@ -62,7 +62,7 @@ Nothing happens if it is running and its settings have not changed. Other edited
 their next push or redeploy call.
 
 | Reply | |
-|---|---|
+| --- | --- |
 | `202` | Queued; the result is in the log |
 | `403` | Your IP is not in `REDEPLOY_ALLOWED_IPS`; the log shows which IP was seen |
 | `404` | No such service in the config, or `REDEPLOY_ALLOWED_IPS` is not set |
@@ -112,13 +112,13 @@ docker compose up -d --build
 ## Development
 
 | Command | |
-|---|---|
+| --- | --- |
 | `make run` | Run locally with the values from `.env` |
 | `make test` | Run the tests with the race detector |
 | `make build` | Build `bin/deploy-service` |
 | `make docker-up`, `make docker-down` | Start or stop it with Docker Compose |
 
-```
+```shell
 cmd/api/            entry point: environment variables, startup, shutdown
 internal/config/    config.yaml parsing and reloading, matching pushes to services
 internal/server/    HTTP server and the webhook and redeploy routes
