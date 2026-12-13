@@ -41,7 +41,7 @@ func TestWebhook(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			cfg := &config.Config{Services: []config.Service{{Name: "web", Image: "reg.azurecr.io/app:latest"}}}
+			cfg := &config.Config{Services: []config.Service{{Name: "web", Repository: "reg.azurecr.io/app", ImageTags: []string{"latest"}}}}
 			var got []string
 			h := NewHandler(Options{
 				Config:  func() *config.Config { return cfg },

@@ -158,7 +158,7 @@ func owned(id, name, service string, running bool) *fakeContainer {
 		config: &container.Config{Labels: map[string]string{labelService: service}}}
 }
 
-var web = config.Service{Name: "web", Image: "reg.azurecr.io/app:latest",
+var web = config.Service{Name: "web", Repository: "reg.azurecr.io/app", ImageTags: []string{"latest"},
 	Ports: []string{"127.0.0.1:8080:80"}, Environment: []string{"A=1"}}
 
 const (
@@ -350,12 +350,12 @@ func TestRedeployWithoutContainer(t *testing.T) {
 }
 
 func TestRedeployOtherRepository(t *testing.T) {
-	for _, image := range []string{"reg.azurecr.io/other:latest", "other.azurecr.io/app:latest"} {
-		t.Run(image, func(t *testing.T) {
+	for _, repo := range []string{"reg.azurecr.io/other", "other.azurecr.io/app"} {
+		t.Run(repo, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
 				d, docker := deployed(t)
 				moved := web
-				moved.Image = image
+				moved.Repository = repo
 				err := d.Deploy(t.Context(), moved, "")
 				if err == nil || !strings.Contains(err.Error(), "wait for a push") {
 					t.Errorf("err = %v", err)

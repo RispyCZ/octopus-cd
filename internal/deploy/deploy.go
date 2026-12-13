@@ -118,7 +118,7 @@ func currentImage(s config.Service, old *container.InspectResponse) (string, err
 	if err != nil {
 		return "", fmt.Errorf("image of the current container %q: %w", old.Config.Image, err)
 	}
-	host, repo, _, err := s.ImageParts()
+	host, repo, err := s.RepositoryParts()
 	if err != nil {
 		return "", err
 	}

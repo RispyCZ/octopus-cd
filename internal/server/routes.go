@@ -66,7 +66,7 @@ func NewHandler(o Options) http.Handler {
 			return
 		}
 		for _, s := range services {
-			host, repo, _, _ := s.ImageParts() // validated by config.Load
+			host, repo, _ := s.RepositoryParts() // validated by config.Load
 			log.Info("deploy queued", "service", s.Name, "digest", ev.Target.Digest)
 			o.Enqueue(s, host+"/"+repo+"@"+ev.Target.Digest)
 		}

@@ -32,7 +32,7 @@ func NewClient(cfg *config.Config, username, password string) (*Client, error) {
 	}
 	c := &Client{Client: docker, registryAuth: auth}
 	if auth != "" {
-		c.registry, _, _, _ = cfg.Services[0].ImageParts() // all the same, checked by registryAuth
+		c.registry, _, _ = cfg.Services[0].RepositoryParts() // all the same, checked by registryAuth
 	}
 	return c, nil
 }
@@ -44,7 +44,7 @@ func (c *Client) CheckConfig(cfg *config.Config) error {
 		return nil
 	}
 	for _, s := range cfg.Services {
-		host, _, _, err := s.ImageParts()
+		host, _, err := s.RepositoryParts()
 		if err != nil {
 			return err
 		}
@@ -75,7 +75,7 @@ func registryAuth(cfg *config.Config, username, password string) (string, error)
 	}
 	var server string
 	for _, s := range cfg.Services {
-		host, _, _, err := s.ImageParts()
+		host, _, err := s.RepositoryParts()
 		if err != nil {
 			return "", err
 		}

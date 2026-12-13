@@ -9,8 +9,8 @@ import (
 )
 
 func TestRegistryAuth(t *testing.T) {
-	one := &config.Config{Services: []config.Service{{Image: "a.azurecr.io/x"}, {Image: "a.azurecr.io/y"}}}
-	two := &config.Config{Services: []config.Service{{Image: "a.azurecr.io/x"}, {Image: "b.azurecr.io/y"}}}
+	one := &config.Config{Services: []config.Service{{Repository: "a.azurecr.io/x"}, {Repository: "a.azurecr.io/y"}}}
+	two := &config.Config{Services: []config.Service{{Repository: "a.azurecr.io/x"}, {Repository: "b.azurecr.io/y"}}}
 
 	enc, err := registryAuth(one, "user", "pass")
 	if err != nil {
@@ -35,7 +35,7 @@ func TestCheckConfig(t *testing.T) {
 	cfg := func(images ...string) *config.Config {
 		c := &config.Config{}
 		for _, image := range images {
-			c.Services = append(c.Services, config.Service{Image: image})
+			c.Services = append(c.Services, config.Service{Repository: image})
 		}
 		return c
 	}
